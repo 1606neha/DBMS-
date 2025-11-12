@@ -1,0 +1,48 @@
+roblem Statement 3 (Unnamed Block)
+Employee( emp_id, dept_idemp_name, DoJ, salary, commission,job_title)
+Salary_Increment(emp_id, new_salary)
+Consider the schema given above. Write a PLSQL Unnamed Block of code to increase the salary of employee
+115 based on the following conditions:
+Accept emp_id from user. If experience of employee is more than 10 years, increase salary by 20%. If experience
+is greater than 5 years, increase salary by 10% Otherwise 5%. (Hint: Find the years of experience from Date of
+Joining (DoJ)). Store the incremented salary in Salary_Increment table.
+Also handle the exception by named exception handler or user defined exception handler.
+-------------------------------------------------------------------------------------------
+
+
+-- Assume Employee(emp_id, dept_id, emp_name, DoJ DATE, salary, commission, job_title)
+-- Salary_Increment(emp_id, new_salary)
+
+SET SERVEROUTPUT ON;
+DECLARE
+  v_empid NUMBER := &emp_id;
+  v_doj DATE;
+  v_salary NUMBER;
+  v_years NUMBER;
+  v_new_salary NUMBER;
+  ex_notfound EXCEPTION;
+BEGIN
+  SELECT DoJ, salary INTO v_doj, v_salary FROM Employee WHERE emp_id = v_empid;
+
+  v_years := TRUNC(MONTHS_BETWEEN(SYSDATE, v_doj)/12);
+
+  IF v_years > 10 THEN
+    v_new_salary := v_salary * 1.20;
+  ELSIF v_years > 5 THEN
+    v_new_salary := v_salary * 1.10;
+  ELSE
+    v_new_salary := v_salary * 1.05;
+  END IF;
+
+  INSERT INTO Salary_Increment(emp_id, new_salary) VALUES (v_empid, ROUND(v_new_salary,2));
+  COMMIT;
+  DBMS_OUTPUT.PUT_LINE('New salary stored: ' || v_new_salary);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('Employee not found: ' || v_empid);
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+

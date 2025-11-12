@@ -1,0 +1,43 @@
+oblem Statement 7 (Map Reduce)
+Create Book Collection with (Title, Author_name, Borrowed_status) as fields. Write Map Reduce Functions for
+following requirements.
+1. Display Author wise list of books.
+2. Display Author wise list of books having Borrowed status as “True”.
+3. Display Author wise list of books having price greater than 300.
+
+
+CREATE DATABASE IF NOT EXISTS corp; USE corp;
+
+CREATE TABLE Manager ( Manager_id INT PRIMARY KEY, Manager_name VARCHAR(100) );
+CREATE TABLE Locations ( location_id INT PRIMARY KEY, street_address VARCHAR(200), postal_code VARCHAR(20), city VARCHAR(100), state VARCHAR(50), country_id VARCHAR(10) );
+CREATE TABLE Departments ( Department_id INT PRIMARY KEY, Department_name VARCHAR(100), Manager_id INT, Location_id INT,
+  FOREIGN KEY (Manager_id) REFERENCES Manager(Manager_id), FOREIGN KEY (Location_id) REFERENCES Locations(location_id) );
+CREATE TABLE Employee ( Employee_id INT PRIMARY KEY, First_name VARCHAR(50), Last_name VARCHAR(50), hire_date DATE, salary DECIMAL(12,2), Job_title VARCHAR(100), manager_id INT, department_id INT,
+  FOREIGN KEY (manager_id) REFERENCES Manager(Manager_id), FOREIGN KEY (department_id) REFERENCES Departments(Department_id) );
+
+-- Sample queries:
+-- 1. Employees with salary higher than employee whose last_name = 'Singh'
+SELECT e.First_name, e.Last_name, e.salary
+FROM Employee e
+WHERE e.salary > (SELECT salary FROM Employee WHERE Last_name = 'Singh' LIMIT 1);
+
+-- 2. Employees who have a manager and work for dept based in United States (assume Locations.country_id = 'US')
+SELECT e.First_name, e.Last_name
+FROM Employee e
+JOIN Departments d ON e.department_id = d.Department_id
+JOIN Locations l ON d.Location_id = l.location_id
+WHERE e.manager_id IS NOT NULL AND l.country_id = 'US';
+
+-- 3. Employees whose salary > average salary
+SELECT First_name, Last_name, salary FROM Employee
+WHERE salary > (SELECT AVG(salary) FROM Employee);
+
+-- 4. Employee id, last_name with their manager id and manager name
+SELECT e.Employee_id, e.Last_name, m.Manager_id, m.Manager_name
+FROM Employee e LEFT JOIN Manager m ON e.manager_id = m.Manager_id;
+
+-- 5. Employees hired after 'Jones' (find Jones hire_date first)
+SELECT e.First_name, e.Last_name, e.hire_date
+FROM Employee e
+WHERE e.hire_date > (SELECT hire_date FROM Employee WHERE Last_name='Jones' LIMIT 1);
+

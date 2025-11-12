@@ -1,0 +1,66 @@
+
+18-a)
+
+Row-level trigger (captures old row values for each row)
+CREATE OR REPLACE TRIGGER trg_clientmstr_audit_row
+AFTER UPDATE OR DELETE ON clientmstr
+FOR EACH ROW
+DECLARE
+  v_old CLOB;
+BEGIN
+  -- serialize some old values (simple concatenation); in real systems use JSON or multiple columns
+  v_old := 'client_id=' || NVL(:OLD.client_id,'NULL')
+           || ', col1=' || NVL(:OLD.col1,'NULL')
+           || ', col2=' || NVL(:OLD.col2,'NULL');
+
+  IF UPDATING THEN
+    INSERT INTO audit_trade(client_id, action, changed_on, old_data)
+    VALUES (:OLD.client_id, 'UPDATE', SYSDATE, v_old);
+  ELSIF DELETING THEN
+    INSERT INTO audit_trade(client_id, action, changed_on, old_data)
+    VALUES (:OLD.client_id, 'DELETE', SYSDATE, v_old);
+  END IF;
+END;
+/
+
+Statement-level trigger (one row for entire statement)
+CREATE OR REPLACE TRIGGER trg_clientmstr_audit_stmt
+AFTER UPDATE OR DELETE ON clientmstr
+DECLARE
+  v_action VARCHAR2(10);
+BEGIN
+  IF UPDATING THEN
+    v_action := 'BULK_UPDATE';
+  ELSIF DELETING THEN
+    v_action := 'BULK_DELETE';
+  END IF;
+
+  -- record a single audit row describing that an update/delete statement ran
+  INSERT INTO audit_trade(client_id, action, changed_on, old_data)
+  VALUES (NULL, v_action, SYSDATE, 'Statement-level: rows affected = ' || SQL%ROWCOUNT);
+END;
+/
+
+18-b)
+CREATE OR REPLACE TRIGGER trg_emp_check_salary
+BEFORE INSERT OR UPDATE ON Emp
+FOR EACH ROW
+BEGIN
+  -- store attempted new values into tracking always
+  INSERT INTO Tracking(e_no, salary, attempted_on)
+  VALUES (NVL(:NEW.e_no, :OLD.e_no), :NEW.salary, SYSDATE);
+
+  IF :NEW.salary < 50000 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'Salary insertion/update rejected: salary must be >= 50000.');
+  END IF;
+END;
+/
+
+CREATE OR REPLACE PROCEDURE audit_insert(p_client_id NUMBER, p_action VARCHAR2, p_old CLOB) IS
+  PRAGMA AUTONOMOUS_TRANSACTION;
+BEGIN
+  INSERT INTO audit_trade(client_id, action, changed_on, old_data) VALUES (p_client_id, p_action, SYSDATE, p_old);
+  COMMIT;
+END;
+/
+

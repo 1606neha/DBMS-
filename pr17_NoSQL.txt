@@ -1,0 +1,114 @@
+7. Cursor (Any Two)
+a) The bank manager has decided to activate all those accounts which were previously marked as
+inactive for performing no transaction in last 365 days. Write a PL/SQ block (using implicit
+cursor) to update the status of account, display an approximate message based on the no. of rows
+affected by the update. (Use of %FOUND, %NOTFOUND, %ROWCOUNT)
+
+b)Write a PL/SQL block of code using parameterized Cursor, that will merge the data available
+in the newly created table N_RollCall with the data available in the table O_RollCall. If the
+data in the first table already exist in the second table then that data should be skipped. output:
+
+c)Write the PL/SQL block for following requirements using parameterized Cursor: Consider
+table EMP(e_no, d_no, Salary), department wise average salary should be inserted into new
+table dept_salary(d_no, Avg_salary)
+
+
+17-a)
+SET SERVEROUTPUT ON
+DECLARE
+  v_rows_updated INTEGER;
+BEGIN
+  UPDATE Accounts
+  SET status = 'A'
+  WHERE status = 'I' AND last_txn_date <= ADD_MONTHS(SYSDATE, -12);
+
+  v_rows_updated := SQL%ROWCOUNT;  -- implicit cursor attribute
+
+  IF v_rows_updated > 0 THEN
+    dbms_output.put_line(v_rows_updated || ' accounts reactivated.');
+  ELSE
+    dbms_output.put_line('No accounts were reactivated.');
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    dbms_output.put_line('Error: ' || SQLERRM);
+END;
+/
+
+
+17-b)
+SET SERVEROUTPUT ON
+DECLARE
+  CURSOR c_new(p_roll NUMBER, p_date DATE) IS
+    SELECT roll_no, attendance_date, present_flag
+    FROM N_RollCall
+    WHERE roll_no = p_roll AND attendance_date = p_date;
+
+  v_roll N_RollCall.roll_no%TYPE;
+  v_date N_RollCall.attendance_date%TYPE;
+  v_present N_RollCall.present_flag%TYPE;
+BEGIN
+  FOR rec IN (SELECT DISTINCT roll_no, attendance_date FROM N_RollCall) LOOP
+    v_roll := rec.roll_no;
+    v_date := rec.attendance_date;
+
+    OPEN c_new(v_roll, v_date);
+    LOOP
+      FETCH c_new INTO v_roll, v_date, v_present;
+      EXIT WHEN c_new%NOTFOUND;
+      BEGIN
+        INSERT INTO O_RollCall(roll_no, attendance_date, present_flag)
+        VALUES (v_roll, v_date, v_present);
+      EXCEPTION
+        WHEN DUP_VAL_ON_INDEX THEN
+          -- already exists, skip
+          NULL;
+      END;
+    END LOOP;
+    CLOSE c_new;
+  END LOOP;
+
+  COMMIT;
+  dbms_output.put_line('Merge completed.');
+EXCEPTION
+  WHEN OTHERS THEN
+    dbms_output.put_line('Error: '||SQLERRM);
+    ROLLBACK;
+END;
+/
+
+
+
+17-c)
+SET SERVEROUTPUT ON
+DECLARE
+  CURSOR c_dept(p_dno NUMBER) IS
+    SELECT salary FROM EMP WHERE d_no = p_dno;
+
+  v_dno EMP.d_no%TYPE;
+  v_avg_salary NUMBER;
+BEGIN
+  FOR dept_rec IN (SELECT DISTINCT d_no FROM EMP) LOOP
+    v_dno := dept_rec.d_no;
+
+    -- compute avg via SQL
+    SELECT AVG(salary) INTO v_avg_salary FROM EMP WHERE d_no = v_dno;
+
+    -- insert into dept_salary (if duplicate, update)
+    BEGIN
+      INSERT INTO dept_salary(d_no, avg_salary) VALUES (v_dno, ROUND(v_avg_salary,2));
+    EXCEPTION
+      WHEN DUP_VAL_ON_INDEX THEN
+        UPDATE dept_salary SET avg_salary = ROUND(v_avg_salary,2) WHERE d_no = v_dno;
+    END;
+  END LOOP;
+
+  COMMIT;
+  dbms_output.put_line('Department salary table updated.');
+EXCEPTION
+  WHEN OTHERS THEN
+    dbms_output.put_line('Error: '||SQLERRM);
+    ROLLBACK;
+END;
+/
+

@@ -1,0 +1,118 @@
+16. Cursor (Any Two)
+a) The bank manager has decided to activate all those accounts which were previously marked as
+inactive for performing no transaction in last 365 days. Write a PL/SQ block (using implicit
+cursor) to update the status of account, display an approximate message based on the no. of rows
+affected by the update. (Use of %FOUND, %NOTFOUND, %ROWCOUNT)
+
+b)Organization has decided to increase the salary of employees by 10% of existing salary, who
+are having salary less than average salary of organization, Whenever such salary updates takes
+place, a record for the same is maintained in the increment_salary table.
+
+c) Write PL/SQL block using explicit cursor for following requirements: College has decided to
+mark all those students detained (D) who are having attendance less than 75%. Whenever such
+update takes place, a record for the same is maintained in the D_Stud table. create table
+stud21(roll number(4), att number(4), status varchar(1));
+
+
+16-a)
+SET SERVEROUTPUT ON
+DECLARE
+  v_rows_updated INTEGER;
+BEGIN
+  UPDATE Accounts
+  SET status = 'A'
+  WHERE status = 'I' AND last_txn_date <= ADD_MONTHS(SYSDATE, -12);
+
+  v_rows_updated := SQL%ROWCOUNT;  -- implicit cursor attribute
+
+  IF v_rows_updated > 0 THEN
+    dbms_output.put_line(v_rows_updated || ' accounts reactivated.');
+  ELSE
+    dbms_output.put_line('No accounts were reactivated.');
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    dbms_output.put_line('Error: ' || SQLERRM);
+END;
+/
+
+
+16-b)
+SET SERVEROUTPUT ON
+DECLARE
+  v_avg_salary NUMBER;
+  CURSOR c_emp IS
+    SELECT e_no, salary FROM Employee WHERE salary < v_avg_salary FOR UPDATE;
+BEGIN
+  -- compute avg
+  SELECT AVG(salary) INTO v_avg_salary FROM Employee;
+
+  -- open cursor after avg computed
+  FOR r IN (SELECT e_no, salary FROM Employee WHERE salary < v_avg_salary) LOOP
+    UPDATE Employee
+    SET salary = salary * 1.10
+    WHERE e_no = r.e_no;
+
+    INSERT INTO increment_salary(e_no, old_salary, new_salary, inc_date)
+    VALUES (r.e_no, r.salary, ROUND(r.salary * 1.10,2), SYSDATE);
+  END LOOP;
+
+  COMMIT;
+  dbms_output.put_line('Salaries updated and logged for employees below average.');
+EXCEPTION
+  WHEN OTHERS THEN
+    dbms_output.put_line('Error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+
+
+16-c)
+CREATE TABLE stud21( roll NUMBER(4), att NUMBER(4), status VARCHAR2(1) );
+
+CREATE TABLE D_Stud( roll NUMBER(4), att NUMBER(4), detained_on DATE );
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+  -- Cursor to find students with attendance < 75
+  CURSOR c_detained IS
+    SELECT roll, att, status
+    FROM stud21
+    WHERE att < 75
+    FOR UPDATE;   -- Lock the row for update
+
+  v_roll   stud21.roll%TYPE;
+  v_att    stud21.att%TYPE;
+  v_status stud21.status%TYPE;
+
+BEGIN
+  OPEN c_detained;
+  LOOP
+    FETCH c_detained INTO v_roll, v_att, v_status;
+    EXIT WHEN c_detained%NOTFOUND;
+
+    -- Update student status to 'D'
+    UPDATE stud21
+    SET status = 'D'
+    WHERE CURRENT OF c_detained;
+
+    -- Insert record into D_Stud table for audit
+    INSERT INTO D_Stud (roll, att, detained_on)
+    VALUES (v_roll, v_att, SYSDATE);
+
+    DBMS_OUTPUT.PUT_LINE('Student Roll: ' || v_roll ||
+                         ' marked as DETAINED (Attendance: ' || v_att || '%)');
+  END LOOP;
+
+  CLOSE c_detained;
+  COMMIT;
+
+  DBMS_OUTPUT.PUT_LINE('All low-attendance students have been marked as detained.');
+EXCEPTION
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+

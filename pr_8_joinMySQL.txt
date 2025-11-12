@@ -1,0 +1,46 @@
+Problem Statement 8 (JOINS & SUBQUERIES USING MYSQL)
+Consider Following Schema
+Employee (Employee_id, First_name, last_name , hire_date, salary, Job_title, manager_id, department_id)
+Departments(Department_id, Department_name, Manager_id, Location_id)
+Locations(location_id ,street_address ,postal_code, city, state, country_id)
+Manager(Manager_id, Manager_name)
+Create the tables with referential integrity. Solve following queries using joins and subqueries.
+
+
+-- 1. Explicit cursor to display employees with salary > 50000
+SET SERVEROUTPUT ON;
+DECLARE
+  CURSOR c_emp IS SELECT emp_id, emp_name, salary FROM Employee WHERE salary > 50000;
+  v_emp Employee.emp_id%TYPE;
+  v_name Employee.emp_name%TYPE;
+  v_sal  Employee.salary%TYPE;
+BEGIN
+  OPEN c_emp;
+  LOOP
+    FETCH c_emp INTO v_emp, v_name, v_sal;
+    EXIT WHEN c_emp%NOTFOUND;
+    DBMS_OUTPUT.PUT_LINE(v_emp || ' ' || v_name || ' ' || v_sal);
+  END LOOP;
+  CLOSE c_emp;
+END;
+/
+
+-- 2. Implicit cursor to display total number of tuples in Employee
+BEGIN
+  UPDATE Employee SET salary = salary; -- no-op update just to illustrate SQL%ROWCOUNT is set only after DML
+  DBMS_OUTPUT.PUT_LINE('Total rows: ' || (SELECT COUNT(*) FROM Employee));
+END;
+/
+
+-- 3. Parameterized cursor to display salary of employee id entered by user
+DECLARE
+  v_empid NUMBER := &empid;
+  v_salary Employee.salary%TYPE;
+BEGIN
+  SELECT salary INTO v_salary FROM Employee WHERE emp_id = v_empid;
+  DBMS_OUTPUT.PUT_LINE('Salary: ' || v_salary);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('No such employee');
+END;
+/
+

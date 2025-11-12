@@ -1,0 +1,29 @@
+23. Create index and fire queries with MongoDB
+1. Import zip.json.
+2. Create single field, composite and multikey indexes.
+3. Fire queries given below again and write your analysis.
+1. Display all cities having population above 1600.
+2. Display all cities in state “KS”.
+3. Display location of city "TIMKEN"
+
+
+mongoimport --db DYPIT --collection zips --file zip.json --jsonArray
+
+
+use DYPIT;
+db.zips.createIndex({ city: 1 })            // single-field index
+db.zips.createIndex({ state: 1, city: 1 })  // composite index
+// if zip documents have an array field, create multikey on that field, example: db.zips.createIndex({ loc: 1 })
+
+1)
+db.zips.find({ pop: { $gt: 1600 } }, { city:1, state:1, pop:1 }).pretty()
+
+2)
+db.zips.find({ state: "KS" }, { city:1, state:1 }).pretty()
+
+3)
+db.zips.find({ city: "TIMKEN" }, { city:1, loc:1, state:1 }).pretty()
+
+4)
+db.zips.find({ city: "TIMKEN" }).explain("executionStats")
+

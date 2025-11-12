@@ -1,0 +1,88 @@
+Practice 2
+2. Create a database
+1. employee (employee name, street, city) ,employee name is primary key
+2. works (employee name, company name, salary)
+3. company (company name, city) ,company name is primary key
+4. manages (employee name, manager name)
+
+
+CREATE DATABASE library;
+USE library;
+
+CREATE TABLE book (
+  book_id INT PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  author VARCHAR(50),
+  publisher VARCHAR(50),
+  price DECIMAL(8,2)
+);
+
+CREATE TABLE member (
+  mem_id INT PRIMARY KEY,
+  mem_name VARCHAR(50),
+  address VARCHAR(100),
+  doj DATE
+);
+
+CREATE TABLE issue (
+  issue_id INT PRIMARY KEY,
+  mem_id INT,
+  book_id INT,
+  issue_date DATE,
+  return_date DATE,
+  CONSTRAINT fk_issue_member FOREIGN KEY (mem_id) REFERENCES member(mem_id),
+  CONSTRAINT fk_issue_book FOREIGN KEY (book_id) REFERENCES book(book_id)
+);
+
+INSERT INTO book VALUES
+(101,'Database Systems','Elmasri','Pearson',550.00),
+(102,'Operating System Concepts','Silberschatz','Wiley',650.00),
+(103,'Let Us C','Yashwant Kanetkar','BPB',400.00),
+(104,'Java Programming','Herbert Schildt','McGraw Hill',700.00),
+(105,'Data Structures','Seymour Lipschutz','McGraw Hill',500.00);
+
+INSERT INTO member VALUES
+(1,'Ravi Patil','Pune','2020-06-10'),
+(2,'Sneha Deshmukh','Mumbai','2021-03-15'),
+(3,'Ankit Joshi','Pune','2019-11-20'),
+(4,'Neha Kulkarni','Nashik','2022-01-05');
+
+INSERT INTO issue VALUES
+(1,1,101,'2024-05-01','2024-05-15'),
+(2,2,103,'2024-05-03','2024-05-18'),
+(3,3,104,'2024-05-07','2024-05-21'),
+(4,1,105,'2024-06-01',NULL),
+(5,4,102,'2024-06-15',NULL);
+
+1)
+SELECT * FROM book WHERE price > 500;
+
+2)
+SELECT mem_name FROM member WHERE doj < '2021-01-01';
+
+3)
+SELECT b.title, m.mem_name FROM issue i JOIN book b ON i.book_id = b.book_id JOIN member m ON i.mem_id = m.mem_id;
+
+4)
+SELECT m.mem_name, b.title FROM issue i JOIN member m ON i.mem_id = m.mem_id JOIN book b ON i.book_id = b.book_id WHERE i.return_date IS NULL;
+
+5)
+SELECT COUNT(*) AS total_issued FROM issue;
+
+6)
+SELECT title, price FROM book WHERE price = (SELECT MAX(price) FROM book);
+
+7)
+SELECT COUNT(*) AS total_books FROM book WHERE publisher = 'McGraw Hill';
+
+8)
+SELECT b.book_id, b.title FROM book b LEFT JOIN issue i ON b.book_id = i.book_id WHERE i.book_id IS NULL;
+
+9)
+SELECT m.mem_name, COUNT(i.book_id) AS total_books FROM member m LEFT JOIN issue i ON m.mem_id = i.mem_id GROUP BY m.mem_name;
+
+10)
+UPDATE book SET price = ROUND(price * 1.10,2) WHERE publisher = 'BPB';
+
+SELECT * FROM book WHERE publisher = 'BPB';
+

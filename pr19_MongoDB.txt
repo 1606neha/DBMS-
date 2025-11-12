@@ -1,0 +1,76 @@
+19.
+Create Database DYPIT using MongoDB
+Create following Collections
+Teachers(Tname,dno,dname,experience,salary,date_of_joining )
+Students(Sname,roll_no,class)
+
+
+// switch DB (creates if not exists)
+use DYPIT;
+
+// sample inserts for teachers and students (run once)
+db.teachers.drop(); db.students.drop();
+
+db.teachers.insertMany([
+  { Tname: "Praveen", dno: 1, dname: "COMP", experience: 6, salary: 12000, date_of_joining: ISODate("2015-06-01") },
+  { Tname: "Rajesh",  dno: 2, dname: "IT",   experience: 8, salary: 15000, date_of_joining: ISODate("2013-02-15") },
+  { Tname: "Suresh",  dno: 3, dname: "E&TC", experience: 4, salary: 9000,  date_of_joining: ISODate("2018-09-10") },
+  { Tname: "Anita",   dno: 1, dname: "COMP", experience: 10,salary: 22000, date_of_joining: ISODate("2010-01-05") },
+  { Tname: "Rina",    dno: 2, dname: "IT",   experience: 5, salary:  8000, date_of_joining: ISODate("2019-07-20") }
+]);
+
+db.students.insertMany([
+  { Sname: "Alice", roll_no: 1, class: "TY" },
+  { Sname: "xyz",   roll_no: 2, class: "SY" },
+  { Sname: "Bob",   roll_no: 3, class: "FY" }
+]);
+
+
+1)
+db.teachers.find().pretty()
+
+2)
+db.teachers.find({ dname: "COMP" }).pretty()
+
+3)
+db.teachers.find({ dname: { $in: ["COMP","IT","E&TC"] } }).pretty()
+
+4)
+db.teachers.find({
+  dname: { $in: ["COMP","IT","E&TC"] },
+  salary: { $gte: 10000 }
+}).pretty()
+
+5)
+db.students.find({ $or: [ { roll_no: 2 }, { Sname: "xyz" } ] }).pretty()
+
+6)
+db.teachers.updateOne(
+  { Tname: "Praveen" },
+  { $set: { experience: 10, date_of_joining: ISODate("2015-06-01") } },
+  { upsert: true }
+);
+
+7)
+db.teachers.updateMany({ dname: "IT" }, { $set: { dname: "COMP" } });
+
+8)
+db.teachers.find({}, { Tname: 1, experience: 1, _id: 0 }).pretty()
+
+9)
+// create a departments collection and use save (deprecated in modern drivers but still works in shell)
+db.departments.drop();
+db.departments.save({ dno: 4, dname: "CIVIL", head: "Ramesh" });
+db.departments.find().pretty()
+
+10)
+// find Rajesh, modify and save back:
+let raj = db.teachers.findOne({ Tname: "Rajesh" });
+if (raj) { raj.dname = "IT"; db.teachers.save(raj); }
+
+11)
+db.teachers.deleteMany({ dname: "IT" });
+
+12)
+db.teachers.find().sort({ Tname: 1 }).limit(3).pretty()
+

@@ -1,0 +1,14 @@
+26. Using MapReduce in mongodb solve following queries on given below collection.
+1. Import zip.json.
+2. Find total population in each state
+
+
+use DYPIT;
+
+// map and reduce
+var mapState = function() { emit(this.state, this.pop); };
+var reduceState = function(key, values) { return Array.sum(values); };
+
+db.zips.mapReduce(mapState, reduceState, { out: "pop_by_state" });
+db.pop_by_state.find().sort({ value: -1 }).pretty()
+

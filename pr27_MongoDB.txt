@@ -1,0 +1,28 @@
+27.Create a database called ‘library’, create a collection called ‘books’.find the number of books
+having pages less 250 pages and consider ad small book and greater than 250 consider as Big
+book using Map Reduce function.
+
+
+use library;
+db.books.drop();
+
+db.books.insertMany([
+  { title: "ShortStory", pages: 120 },
+  { title: "MediumRead", pages: 230 },
+  { title: "BigVolume", pages: 500 },
+  { title: "AnotherShort", pages: 200 },
+  { title: "Epic", pages: 1000 }
+]);
+
+// MapReduce that emits category 'Small' or 'Big' for each book and counts
+var mapPages = function() {
+  var category = (this.pages < 250) ? "Small" : "Big";
+  emit(category, 1);
+};
+var reduceCount = function(key, values) {
+  return Array.sum(values);
+};
+
+db.books.mapReduce(mapPages, reduceCount, { out: "book_size_counts" });
+db.book_size_counts.find().pretty()
+

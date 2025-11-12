@@ -1,0 +1,43 @@
+
+
+
+
+use dbms_set2;
+db.student_data.drop();
+
+db.student_data.insertMany([
+  { Student_ID:1, Student_Name:"A", Department:"COMP", Marks:78 },
+  { Student_ID:2, Student_Name:"B", Department:"IT", Marks:65 },
+  { Student_ID:3, Student_Name:"C", Department:"COMP", Marks:85 },
+  { Student_ID:4, Student_Name:"D", Department:"E&TC", Marks:90 },
+  { Student_ID:5, Student_Name:"E", Department:"IT", Marks:55 }
+]);
+
+// 1. Department wise average marks
+db.student_data.aggregate([
+  { $group: { _id: "$Department", avgMarks: { $avg: "$Marks" } } }
+]);
+
+// 2. Number of students per department
+db.student_data.aggregate([
+  { $group: { _id: "$Department", count: { $sum: 1 } } }
+]);
+
+// 3. Students with highest marks in each department descending
+db.student_data.aggregate([
+  { $sort: { Marks: -1 } },
+  { $group: { _id: "$Department", topStudent: { $first: "$$ROOT" } } },
+  { $project: { Department:"$_id", Student: "$topStudent.Student_Name", Marks: "$topStudent.Marks", _id:0 } },
+  { $sort: { Marks: -1 } }
+]);
+
+// 4. Create index on Student_ID
+db.student_data.createIndex({ Student_ID: 1 });
+
+// 5. Create compound index on Student_Name and Department
+db.student_data.createIndex({ Student_Name: 1, Department: 1 });
+
+// 6-7. Drop indexes
+db.student_data.dropIndex("Student_ID_1"); // name depends; or use key spec
+db.student_data.dropIndex({ Student_Name:1, Department:1 });
+

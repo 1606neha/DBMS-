@@ -1,0 +1,62 @@
+20
+1.Create Database DYPIT
+2. Create following Collections
+Teachers(Tname,dno,dname,experience,salary,date_of_joining )
+Students(Sname,roll_no,class)
+
+use DYPIT;
+// switch DB (creates if not exists)
+use DYPIT;
+
+// sample inserts for teachers and students (run once)
+db.teachers.drop(); db.students.drop();
+
+db.teachers.insertMany([
+  { Tname: "Praveen", dno: 1, dname: "COMP", experience: 6, salary: 12000, date_of_joining: ISODate("2015-06-01") },
+  { Tname: "Rajesh",  dno: 2, dname: "IT",   experience: 8, salary: 15000, date_of_joining: ISODate("2013-02-15") },
+  { Tname: "Suresh",  dno: 3, dname: "E&TC", experience: 4, salary: 9000,  date_of_joining: ISODate("2018-09-10") },
+  { Tname: "Anita",   dno: 1, dname: "COMP", experience: 10,salary: 22000, date_of_joining: ISODate("2010-01-05") },
+  { Tname: "Rina",    dno: 2, dname: "IT",   experience: 5, salary:  8000, date_of_joining: ISODate("2019-07-20") }
+]);
+
+db.students.insertMany([
+  { Sname: "Alice", roll_no: 1, class: "TY" },
+  { Sname: "xyz",   roll_no: 2, class: "SY" },
+  { Sname: "Bob",   roll_no: 3, class: "FY" }
+]);
+
+
+// 3. Find information about two teachers (fetch any two)
+db.teachers.find().limit(2).pretty()
+
+// 4. Teachers of COMP dept
+db.teachers.find({ dname: "COMP" }).pretty()
+
+// 5. COMP, IT, E&TC teachers
+db.teachers.find({ dname: { $in: ["COMP","IT","E&TC"] } }).pretty()
+
+// 6. Those depts with salary >= 25000
+db.teachers.find({
+  dname: { $in: ["COMP","IT","E&TC"] },
+  salary: { $gte: 25000 }
+}).pretty()
+
+// 7. Student info roll_no = 25 or Sname = 'xyz'
+db.students.find({ $or: [ { roll_no: 25 }, { Sname: "xyz" } ] }).pretty()
+
+// 8. Upsert Praveen experience to 10 (same as earlier)
+db.teachers.updateOne({ Tname: "Praveen" }, { $set: { experience: 10 } }, { upsert: true });
+
+// 9. Update deparment of all teachers working in IT to COMP
+db.teachers.updateMany({ dname: "IT" }, { $set: { dname: "COMP" } });
+
+// 10. Teachers name and experience
+db.teachers.find({}, { Tname: 1, experience: 1, _id: 0 }).pretty()
+
+// 11. Using save() insert one entry in department collection (already done)
+// 13. Delete all documents from teachers collection having IT dept
+db.teachers.deleteMany({ dname: "IT" });
+
+// 14. Display first 5 docs ascending (e.g., by Tname)
+db.teachers.find().sort({ Tname: 1 }).limit(5).pretty()
+

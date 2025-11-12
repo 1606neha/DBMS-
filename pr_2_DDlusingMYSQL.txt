@@ -1,0 +1,66 @@
+Create following tables using a given schema and insert appropriate data into the same:
+Customer (CustID, Name, Cust_Address, Phone_no, Email_ID, Age)
+Branch (Branch ID, Branch_Name, Address)
+Account (Account_no, Branch ID, CustID, open_date, Account_type, Balance)
+
+-- Create DB and tables with referential integrity
+CREATE DATABASE IF NOT EXISTS bank_set2; USE bank_set2;
+
+CREATE TABLE Customer (
+  CustID INT PRIMARY KEY,
+  Name VARCHAR(100),
+  Cust_Address VARCHAR(200),
+  Phone_no VARCHAR(20),
+  Email_ID VARCHAR(100),
+  Age INT
+);
+
+CREATE TABLE Branch (
+  BranchID INT PRIMARY KEY,
+  Branch_Name VARCHAR(100),
+  Address VARCHAR(200)
+);
+
+CREATE TABLE Account (
+  Account_no INT PRIMARY KEY,
+  BranchID INT,
+  CustID INT,
+  open_date DATE,
+  Account_type VARCHAR(50),
+  Balance DECIMAL(12,2),
+  FOREIGN KEY (BranchID) REFERENCES Branch(BranchID),
+  FOREIGN KEY (CustID) REFERENCES Customer(CustID)
+);
+
+-- Insert sample data
+INSERT INTO Customer VALUES (101,'Anil','Pune','12345','anil@mail',30),(102,'Sunil','Mumbai','23456','sunil@mail',40),(103,'Rita','Pune','34567','rita@mail',50);
+INSERT INTO Branch VALUES (1,'Perryridge','Pune Road'),(2,'Downtown','Mumbai Center');
+INSERT INTO Account VALUES (1001,1,101,'2018-08-16','Saving',6000),(1002,1,103,'2018-02-16','Loan',50000);
+
+-- Q3 Create view as Saving account for open date 16/8/2018
+CREATE OR REPLACE VIEW SavingAccount AS
+SELECT c.*, a.Account_no, a.open_date, a.Balance
+FROM Customer c JOIN Account a ON c.CustID = a.CustID
+WHERE a.Account_type='Saving' AND a.open_date='2018-08-16';
+
+-- Q4 Update view with Cust_Address as Pune for CustID=103 (update underlying table)
+UPDATE Customer SET Cust_Address='Pune' WHERE CustID=103;
+
+-- Q5 Create view Loan account with open date 16/2/2018
+CREATE OR REPLACE VIEW LoanAccount AS
+SELECT c.*, a.Account_no, a.open_date, a.Balance
+FROM Customer c JOIN Account a ON c.CustID = a.CustID
+WHERE a.Account_type='Loan' AND a.open_date='2018-02-16';
+
+-- Q6 & Q7 index on primary keys automatically exist; explicit:
+CREATE INDEX idx_customer_id ON Customer(CustID);
+CREATE INDEX idx_branch_id ON Branch(BranchID);
+
+-- Q8 Sequence on Customer table (MySQL: use AUTO_INCREMENT or create sequence in MariaDB/Postgres; in Oracle use SEQUENCE)
+-- In MySQL use:
+ALTER TABLE Customer MODIFY COLUMN CustID INT AUTO_INCREMENT;
+
+-- Q9 Create synonym 'Cust_info' for branch table (MySQL has no synonym; in Oracle use CREATE SYNONYM)
+-- Oracle syntax example:
+-- CREATE SYNONYM Cust_info FOR Branch;
+

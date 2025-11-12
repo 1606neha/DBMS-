@@ -1,0 +1,106 @@
+11. Create the following tables. Solve queries by SQL
+• Deposit (actno,cname,bname,amount,adate)
+• Branch (bname,city)
+• Customers (cname, city)
+• Borrow(loanno,cname,bname, amount)
+Add primary key and foreign key wherever applicable.
+Insert data into the above created tables
+
+
+CREATE DATABASE bankdb2;
+USE bankdb2;
+
+CREATE TABLE Branch (
+  bname VARCHAR(50) PRIMARY KEY,
+  city VARCHAR(50)
+);
+
+CREATE TABLE Customers (
+  cname VARCHAR(50) PRIMARY KEY,
+  city VARCHAR(50)
+);
+
+CREATE TABLE Deposit (
+  actno INT PRIMARY KEY,
+  cname VARCHAR(50),
+  bname VARCHAR(50),
+  amount DECIMAL(12,2),
+  adate DATE,
+  FOREIGN KEY (cname) REFERENCES Customers(cname),
+  FOREIGN KEY (bname) REFERENCES Branch(bname)
+);
+
+CREATE TABLE Borrow (
+  loanno INT PRIMARY KEY,
+  cname VARCHAR(50),
+  bname VARCHAR(50),
+  amount DECIMAL(12,2),
+  FOREIGN KEY (cname) REFERENCES Customers(cname),
+  FOREIGN KEY (bname) REFERENCES Branch(bname)
+);
+
+INSERT INTO Branch VALUES
+('KAROLBAGH','Delhi'),
+('CAMP','Pune'),
+('NAGAR','Nagpur');
+
+INSERT INTO Customers VALUES
+('Anil','Pune'),
+('Sunil','Mumbai'),
+('Ravi','Nagpur'),
+('Kiran','Delhi');
+
+INSERT INTO Deposit VALUES
+(101,'Anil','CAMP',5000,'1998-03-25'),
+(102,'Sunil','KAROLBAGH',7000,'1998-06-20'),
+(103,'Ravi','NAGAR',4000,'1999-01-10');
+
+INSERT INTO Borrow VALUES
+(201,'Anil','CAMP',12000),
+(202,'Sunil','KAROLBAGH',8000);
+
+
+1)
+SELECT d.cname
+FROM Deposit d
+JOIN Customers c ON d.cname = c.cname
+JOIN Branch b ON d.bname = b.bname
+WHERE c.city = 'Bombay' AND b.city = 'Nagpur';
+
+2)
+SELECT d.cname
+FROM Deposit d
+JOIN Customers c ON d.cname = c.cname
+JOIN Branch b ON d.bname = b.bname
+WHERE c.city = b.city;
+
+3)
+SELECT DISTINCT c.cname
+FROM Customers c
+JOIN Deposit d ON c.cname = d.cname
+JOIN Borrow b ON c.cname = b.cname
+WHERE c.city = 'Nagpur';
+
+4)
+SELECT DISTINCT c.cname
+FROM Customers c
+JOIN Deposit d ON c.cname = d.cname
+JOIN Borrow b ON c.cname = b.cname
+WHERE d.amount > 1000 AND b.amount > 2000;
+
+5)
+SELECT c.cname
+FROM Customers c
+WHERE c.city = (
+  SELECT br.city
+  FROM Branch br
+  JOIN Deposit d ON br.bname = d.bname
+  WHERE d.cname = 'Sunil'
+);
+
+6) 
+CREATE INDEX idx_deposit_amount ON Deposit(amount);
+
+EXPLAIN SELECT * FROM Deposit WHERE amount > 4000;
+
+

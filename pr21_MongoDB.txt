@@ -1,0 +1,65 @@
+21. Create Database DYPIT using MongoDB
+Create following Collections
+Teachers(Tname,dno,dname,experience,salary,date_of_joining )
+Students(Sname,roll_no,class)
+
+// switch DB (creates if not exists)
+use DYPIT;
+
+// sample inserts for teachers and students (run once)
+db.teachers.drop(); db.students.drop();
+
+db.teachers.insertMany([
+  { Tname: "Praveen", dno: 1, dname: "COMP", experience: 6, salary: 12000, date_of_joining: ISODate("2015-06-01") },
+  { Tname: "Rajesh",  dno: 2, dname: "IT",   experience: 8, salary: 15000, date_of_joining: ISODate("2013-02-15") },
+  { Tname: "Suresh",  dno: 3, dname: "E&TC", experience: 4, salary: 9000,  date_of_joining: ISODate("2018-09-10") },
+  { Tname: "Anita",   dno: 1, dname: "COMP", experience: 10,salary: 22000, date_of_joining: ISODate("2010-01-05") },
+  { Tname: "Rina",    dno: 2, dname: "IT",   experience: 5, salary:  8000, date_of_joining: ISODate("2019-07-20") }
+]);
+
+db.students.insertMany([
+  { Sname: "Alice", roll_no: 1, class: "TY" },
+  { Sname: "xyz",   roll_no: 2, class: "SY" },
+  { Sname: "Bob",   roll_no: 3, class: "FY" }
+]);
+
+
+// 1. All teachers
+db.teachers.find().pretty()
+
+// 2. Average salary of teachers of COMP department
+db.teachers.aggregate([
+  { $match: { dname: "COMP" } },
+  { $group: { _id: "$dname", avgSalary: { $avg: "$salary" } } }
+])
+
+// 3. Min and Max salary of E&TC department
+db.teachers.aggregate([
+  { $match: { dname: "E&TC" } },
+  { $group: { _id: "$dname", minSalary: { $min: "$salary" }, maxSalary: { $max: "$salary" } } }
+])
+
+// 4. COMP/IT/E&TC dept with salary >= 10000
+db.teachers.find({
+  dname: { $in: ["COMP","IT","E&TC"] },
+  salary: { $gte: 10000 }
+}).pretty()
+
+// 5. Student with roll_no = 2 or Sname = 'xyz'
+db.students.find({ $or: [ { roll_no: 2 }, { Sname: "xyz" } ] }).pretty()
+
+// 6. Upsert Praveen experience (same)
+db.teachers.updateOne({ Tname: "Praveen" }, { $set: { experience: 10 } }, { upsert: true });
+
+// 7. Update IT -> COMP
+db.teachers.updateMany({ dname: "IT" }, { $set: { dname: "COMP" } });
+
+// 8. Teachers name and experience
+db.teachers.find({}, { Tname:1, experience:1, _id:0 }).pretty()
+
+// 9. Using save() insert one dept (same as earlier)
+// 10. Find total salary all teachers
+db.teachers.aggregate([
+  { $group: { _id: null, totalSalary: { $sum: "$salary" } } }
+])
+

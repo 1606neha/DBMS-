@@ -1,0 +1,100 @@
+15.
+a) Write an SQL code block these raise a user defined exception where business rule is
+voilated. BR for client_ master table specifies when the value of bal_due field is less than 0
+handle the exception.
+b) Write an SQL code block
+Borrow(Roll_no, Name, DateofIssue, NameofBook, Status)
+Fine(Roll_no,Date,Amt)
+Accept roll_no & name of book from user. Check the number of days (from date of issue), if
+days are between 15 to 30 then fine amount will be Rs 5per day. If no. of days>30, per day fine
+will be Rs 50 per day & for days less than 30, Rs. 5 per day. After submitting the book, status
+will change from I to R. If condition of fine is true, then details will be stored into fine table.
+Also handles the exception by named exception handler or user define exception handler.
+
+15-a)
+SET SERVEROUTPUT ON
+DECLARE
+  CURSOR c_clients IS SELECT client_id, bal_due FROM client_master;
+  v_id      client_master.client_id%TYPE;
+  v_bal     client_master.bal_due%TYPE;
+  ex_negative_balance EXCEPTION;
+BEGIN
+  FOR r IN c_clients LOOP
+    v_id := r.client_id;
+    v_bal := r.bal_due;
+
+    IF v_bal < 0 THEN
+      RAISE ex_negative_balance;
+    END IF;
+  END LOOP;
+
+  dbms_output.put_line('All client balances OK (non-negative).');
+EXCEPTION
+  WHEN ex_negative_balance THEN
+    dbms_output.put_line('Business Rule Violation: client ' || v_id || ' has negative due: ' || v_bal);
+  WHEN OTHERS THEN
+    dbms_output.put_line('Unexpected error: ' || SQLERRM);
+END;
+/
+
+15-b)
+SET SERVEROUTPUT ON
+DECLARE
+  v_roll   NUMBER := &Enter_Roll;
+  v_book   VARCHAR2(200) := '&Enter_Book';
+  v_issue_date Borrow.DateOfIssue%TYPE;
+  v_status     Borrow.Status%TYPE;
+  v_days       NUMBER;
+  v_fine       NUMBER := 0;
+  ex_not_found EXCEPTION;
+BEGIN
+  -- get issue details
+  SELECT DateOfIssue, Status INTO v_issue_date, v_status
+  FROM Borrow
+  WHERE Roll_no = v_roll AND NameOfBook = v_book;
+
+  IF v_status = 'R' THEN
+    dbms_output.put_line('Book already returned.');
+    RETURN;
+  END IF;
+
+  v_days := TRUNC(SYSDATE) - TRUNC(v_issue_date);
+
+  IF v_days < 0 THEN
+    dbms_output.put_line('Error: Issue date is in future.');
+    RETURN;
+  END IF;
+
+  -- Fine rules per problem:
+  -- if days between 15 and 30: Rs 5 per day
+  -- if days > 30: Rs 50 per day
+  -- for days less than 30, Rs 5 per day. (this sentence seems redundant; implement as:)
+  IF v_days BETWEEN 15 AND 30 THEN
+    v_fine := v_days * 5;
+  ELSIF v_days > 30 THEN
+    v_fine := v_days * 50;
+  ELSE
+    v_fine := v_days * 5;
+  END IF;
+
+  -- update status to 'R' (returned)
+  UPDATE Borrow SET Status = 'R' WHERE Roll_no = v_roll AND NameOfBook = v_book;
+
+  -- insert into Fine table if any fine > 0
+  IF v_fine > 0 THEN
+    INSERT INTO Fine(Roll_no, Date_, Amt) VALUES (v_roll, SYSDATE, v_fine);
+    dbms_output.put_line('Fine of Rs ' || v_fine || ' recorded for roll ' || v_roll);
+  ELSE
+    dbms_output.put_line('No fine due. Book returned.');
+  END IF;
+
+  COMMIT;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    dbms_output.put_line('No borrowing record found for roll '||v_roll||' and book '||v_book);
+  WHEN OTHERS THEN
+    dbms_output.put_line('Unexpected error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+

@@ -1,0 +1,137 @@
+13) Create the following tables.
+1)PUBLISHER( PID , PNAME ,ADDRESS ,STATE ,PHONE ,EMAILID );
+2)BOOK( ISBN ,BOOK_TITLE , CATEGORY , PRICE , COPYRIGHT_DATE , YEAR ,PAGE_COUNT ,PID );
+3) AUTHOR(AID,ANAME,STATE,CITY ,ZIP,PHONE,URL )
+4) AUTHOR_BOOK(AID,ISBN);
+5) REVIEW(RID,ISBN,RATING);
+
+CREATE DATABASE librarydb;
+USE librarydb;
+
+CREATE TABLE Publisher (
+  pid INT PRIMARY KEY,
+  pname VARCHAR(100),
+  address VARCHAR(150),
+  state VARCHAR(50),
+  phone VARCHAR(20),
+  emailid VARCHAR(100)
+);
+
+CREATE TABLE Book (
+  isbn VARCHAR(20) PRIMARY KEY,
+  book_title VARCHAR(100),
+  category VARCHAR(50),
+  price DECIMAL(8,2),
+  copyright_date DATE,
+  year INT,
+  page_count INT,
+  pid INT,
+  FOREIGN KEY (pid) REFERENCES Publisher(pid)
+);
+
+CREATE TABLE Author (
+  aid INT PRIMARY KEY,
+  aname VARCHAR(100),
+  state VARCHAR(50),
+  city VARCHAR(50),
+  zip VARCHAR(10),
+  phone VARCHAR(20),
+  url VARCHAR(100)
+);
+
+CREATE TABLE Author_Book (
+  aid INT,
+  isbn VARCHAR(20),
+  PRIMARY KEY (aid, isbn),
+  FOREIGN KEY (aid) REFERENCES Author(aid),
+  FOREIGN KEY (isbn) REFERENCES Book(isbn)
+);
+
+CREATE TABLE Review (
+  rid INT PRIMARY KEY,
+  isbn VARCHAR(20),
+  rating DECIMAL(3,1),
+  FOREIGN KEY (isbn) REFERENCES Book(isbn)
+);
+
+INSERT INTO Publisher VALUES
+(1,'MEHTA','Mumbai','MH','9876543210','mehta@mail.com'),
+(2,'PEARSON','Delhi','DL','9876542222','pearson@mail.com');
+
+INSERT INTO Book VALUES
+('B1','Database System Concepts','DBMS',650.00,'2022-01-01',2022,850,2),
+('B2','C Programming','Programming',400.00,'2019-01-01',2019,500,1),
+('B3','AI Basics','AI',550.00,'2023-01-01',2023,200,1);
+
+INSERT INTO Author VALUES
+(10,'CHETAN BHAGAT','MH','Pune','411001','9898989898','chetan.com'),
+(11,'Korth','DL','Delhi','110001','9898000000','korth.com');
+
+INSERT INTO Author_Book VALUES
+(10,'B2'),(11,'B1');
+
+INSERT INTO Review VALUES
+(101,'B1',4.5),(102,'B2',4.2),(103,'B3',3.9);
+
+1) SELECT city, phone, url FROM Author WHERE aname = 'CHETAN BHAGAT';
+
+2) SELECT b.book_title, r.rid, r.rating FROM Book b LEFT JOIN Review r ON b.isbn = r.isbn;
+
+3) 
+SELECT b.book_title, b.price, a.aname, a.url
+FROM Book b
+JOIN Publisher p ON b.pid = p.pid
+JOIN Author_Book ab ON b.isbn = ab.isbn
+JOIN Author a ON ab.aid = a.aid
+WHERE p.pname = 'MEHTA';
+
+4)
+UPDATE Publisher SET phone = '123456' WHERE pname = 'MEHTA';
+
+5) 
+SELECT p.pname,
+       ROUND(AVG(b.price),2) AS avg_price,
+       MAX(b.price) AS max_price,
+       MIN(b.price) AS min_price
+FROM Publisher p
+JOIN Book b ON p.pid = b.pid
+GROUP BY p.pname;
+
+6) DELETE FROM Book WHERE page_count < 100;
+
+7) SELECT * FROM Author WHERE city = 'Pune' AND aname LIKE 'C%';
+
+8) SELECT * FROM Author WHERE city = (
+  SELECT city FROM Author WHERE aname = 'Korth'
+);
+
+9)
+DELIMITER //
+CREATE PROCEDURE UpdatePageCount(IN book_isbn VARCHAR(20), IN new_pages INT)
+BEGIN
+  UPDATE Book
+  SET page_count = new_pages
+  WHERE isbn = book_isbn;
+END //
+DELIMITER ;
+
+-- Example call:
+CALL UpdatePageCount('B2', 550);
+
+10)
+DELIMITER //
+CREATE FUNCTION GetBookPrice(book_isbn VARCHAR(20))
+RETURNS DECIMAL(8,2)
+DETERMINISTIC
+BEGIN
+  DECLARE book_price DECIMAL(8,2);
+  SELECT price INTO book_price
+  FROM Book
+  WHERE isbn = book_isbn;
+  RETURN book_price;
+END //
+DELIMITER ;
+
+-- Example:
+SELECT GetBookPrice('B1') AS Price;
+

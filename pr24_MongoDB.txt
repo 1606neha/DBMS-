@@ -1,0 +1,41 @@
+24. Design and Implement following query using MongoDB
+1. Create a collection called ‘games’.
+2. Add 5 games to the database. Give each document the following properties:
+name, gametype, rating (out of 100)
+3. Write a query that returns all the games
+4. Write a query that returns the 3 highest rated games.
+5. Update your two favourite games to have two achievements called ‘Game
+Master’ and ‘Speed Demon’.
+6. Write a query that returns all the games that have both the ‘Game Maser’ and
+7. the ‘Speed Demon’ achievements.
+8. Write a query that returns only games that have achieveme
+
+
+use DYPIT;
+db.games.drop();
+
+// 1-2. Create and insert 5 games with properties: name, gametype, rating, achievements (array)
+db.games.insertMany([
+  { name: "SpeedRacer", gametype: "Racing", rating: 95, achievements: ["Beginner"] },
+  { name: "BattleZone", gametype: "Action", rating: 88, achievements: ["Sharpshooter"] },
+  { name: "PuzzleMania", gametype: "Puzzle", rating: 92, achievements: [] },
+  { name: "StealthOps", gametype: "Stealth", rating: 98, achievements: ["Silent Killer"] },
+  { name: "SkyHigh", gametype: "Arcade", rating: 85, achievements: [] }
+]);
+
+// 3. Return all games:
+db.games.find().pretty()
+
+// 4. Return the 3 highest rated games:
+db.games.find().sort({ rating: -1 }).limit(3).pretty()
+
+// 5. Update two favorite games to have two achievements 'Game Master' and 'Speed Demon'
+db.games.updateOne({ name: "SpeedRacer" }, { $addToSet: { achievements: { $each: ["Game Master","Speed Demon"] } } });
+db.games.updateOne({ name: "StealthOps" }, { $addToSet: { achievements: { $each: ["Game Master","Speed Demon"] } } });
+
+// 6. Query returning all games that have both achievements:
+db.games.find({ achievements: { $all: ["Game Master","Speed Demon"] } }).pretty()
+
+// 7. Query returning only games that have achievements (non-empty array)
+db.games.find({ achievements: { $exists: true, $ne: [] } }).pretty()
+

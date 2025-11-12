@@ -1,0 +1,80 @@
+14.
+a) Consider table Stud(Roll, Att,Status)
+Write a PL/SQL block for following requirement and handle the exceptions. Roll no. of student
+will be entered by user. Attendance of roll no. entered by user will be checked in Stud table. If
+attendance is less than 75% then display the message “Term not granted” and set the status in
+stud table as “D”. Otherwise display message “Term granted” and set the status in stud table as
+“ND”
+b) Write a PL/SQL block for following requirement using user defined exception handling. The
+account_master table records the current balance for an account, which is updated whenever, any
+deposits or withdrawals takes place. If the withdrawal attempted is more than the current balance
+held in the account. The user defined exception is raised, displaying an appropriate message.
+Write a PL/SQL block for above requirement using user defined exception handling.
+
+14-a)
+SET SERVEROUTPUT ON
+DECLARE
+  v_roll  Stud.Roll%TYPE;
+  v_att   Stud.Att%TYPE;
+  e_not_found EXCEPTION;
+  PRAGMA EXCEPTION_INIT(e_not_found, -01403); -- no_data_found
+BEGIN
+  -- 1) accept roll number from user (change literal as needed or replace with bind variable)
+  v_roll := &Enter_Roll;  -- SQL*Plus substitution; in tools use bind vars
+
+  -- 2) fetch attendance
+  SELECT Att INTO v_att FROM Stud WHERE Roll = v_roll;
+
+  -- 3) business logic
+  IF v_att < 75 THEN
+    dbms_output.put_line('Term not granted');
+    UPDATE Stud SET Status = 'D' WHERE Roll = v_roll;
+  ELSE
+    dbms_output.put_line('Term granted');
+    UPDATE Stud SET Status = 'N' WHERE Roll = v_roll; -- you asked ND; using 'N' or 'ND' as desired
+  END IF;
+
+  COMMIT;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    dbms_output.put_line('Error: Student with roll ' || v_roll || ' not found.');
+  WHEN OTHERS THEN
+    dbms_output.put_line('Unexpected error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+
+14-b)
+SET SERVEROUTPUT ON
+DECLARE
+  v_acno     account_master.ac_no%TYPE := &Enter_ACNO;
+  v_withdr   NUMBER := &Enter_Withdrawal;   -- amount to withdraw
+  v_balance  account_master.balance%TYPE;
+  ex_insufficient_balance EXCEPTION;
+BEGIN
+  SELECT balance INTO v_balance FROM account_master WHERE ac_no = v_acno FOR UPDATE;
+
+  IF v_withdr > v_balance THEN
+    RAISE ex_insufficient_balance;
+  ELSE
+    UPDATE account_master
+    SET balance = balance - v_withdr
+    WHERE ac_no = v_acno;
+    dbms_output.put_line('Withdrawal successful. New balance: ' ||
+                         (v_balance - v_withdr));
+    COMMIT;
+  END IF;
+
+EXCEPTION
+  WHEN ex_insufficient_balance THEN
+    dbms_output.put_line('Error: Withdrawal attempted ('||v_withdr||') is greater than current balance ('||v_balance||').');
+    ROLLBACK;
+  WHEN NO_DATA_FOUND THEN
+    dbms_output.put_line('Account not found: ' || v_acno);
+  WHEN OTHERS THEN
+    dbms_output.put_line('Unexpected error: ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+
+

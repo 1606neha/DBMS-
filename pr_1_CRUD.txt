@@ -1,0 +1,44 @@
+Create collection Student with fields as Roll_No, Name, Class, Marks, Address, Enrolled_Courses.
+(Hint: One student can enrol in multiple courses. Use Array to store the names of courses enrolled)
+Insert 10 documents in the collection Student. Write the queries for following
+
+
+use dbms_set2;
+
+// 1. Create collection and insert 10 sample documents
+db.student.drop();
+db.student.insertMany([
+  { Roll_No: "A01", Name:"Alice", Class:"TE", Marks:78, Address:"Pune", Enrolled_Courses:["DBMS","CN"] },
+  { Roll_No: "A02", Name:"Bob",   Class:"TE", Marks:62, Address:"Mumbai", Enrolled_Courses:["TOC","DBMS"] },
+  { Roll_No: "A03", Name:"Chet",  Class:"SE", Marks:48, Address:"Pune", Enrolled_Courses:["TOC"] },
+  { Roll_No: "A04", Name:"Dana",  Class:"TE", Marks:89, Address:"Pune", Enrolled_Courses:["DBMS","TOC"] },
+  { Roll_No: "A05", Name:"Eve",   Class:"FY", Marks:18, Address:"Mumbai", Enrolled_Courses:["CN"] },
+  { Roll_No: "A06", Name:"Frank", Class:"SY", Marks:95, Address:"Aurangabad", Enrolled_Courses:["DBMS"] },
+  { Roll_No: "A07", Name:"Gina",  Class:"SY", Marks:55, Address:"Pune", Enrolled_Courses:["TOC","DM"] },
+  { Roll_No: "A08", Name:"Hank",  Class:"TY", Marks:41, Address:"Pune", Enrolled_Courses:["CN"] },
+  { Roll_No: "A09", Name:"Ivy",   Class:"TE", Marks:72, Address:"Nashik", Enrolled_Courses:["DBMS"] },
+  { Roll_No: "A10", Name:"Jay",   Class:"TE", Marks:34, Address:"Pune", Enrolled_Courses:["TOC"] }
+]);
+
+// Q1. Students enrolled in DBMS or TOC
+db.student.find({ Enrolled_Courses: { $in: ["DBMS","TOC"] } }, { Name:1, Roll_No:1 }).pretty();
+
+// Q2. Roll_no and class where marks>50 or class = TE
+db.student.find({ $or: [ { Marks: { $gt: 50 } }, { Class: "TE" } ] }, { Roll_No:1, Class:1, _id:0 }).pretty();
+
+// Q3. Update entire record of roll_no A10 (replaceOne)
+db.student.replaceOne({ Roll_No: "A10" },
+  { Roll_No:"A10", Name:"Jayesh", Class:"TE", Marks:60, Address:"Pune", Enrolled_Courses:["DBMS","CN"] }
+);
+
+// Q4. 3rd and 4th highest marks: sort and skip/limit
+let top = db.student.find({}, {Name:1, Marks:1, _id:0}).sort({Marks:-1}).skip(2).limit(2).toArray();
+printjson(top);
+
+// Q5. Delete records with marks < 20
+db.student.deleteMany({ Marks: { $lt: 20 } });
+
+// Q6. Delete only first record in collection (no guaranteed order; using findOne then delete)
+let first = db.student.findOne();
+if(first) db.student.deleteOne({ _id: first._id });
+

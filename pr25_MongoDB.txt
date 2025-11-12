@@ -1,0 +1,44 @@
+25. Using MapReduce in mongodb solve following queries on given below collection.
+{
+“id” : 0,
+“name” : “Leanne Flinn”,
+“email” : “leanne.flinn@unilogic.com”,
+“work” :”Unilogic” ,
+“age” :27
+“gender” :”Male”
+“Salary” :16660
+“hobbies”:”Acrobatics,Photography,Papier-Mache”
+}
+1. Get the count of Males and Females
+2. Count the number of users in each hobby
+
+
+
+use DYPIT;
+db.users.drop();
+
+db.users.insertMany([
+  { id:0, name:"Leanne Flinn", email:"leanne.flinn@unilogic.com", work:"Unilogic", age:27, gender:"Male", Salary:16660, hobbies:"Acrobatics,Photography,Papier-Mache" },
+  { id:1, name:"Mary Jane", ... , gender:"Female", hobbies:"Photography,Cooking" } // add more docs for realistic results
+]);
+
+// 1. Get count of Males and Females
+var mapGender = function() { emit(this.gender, 1); };
+var reduceSum = function(key, values) { return Array.sum(values); };
+
+db.users.mapReduce(mapGender, reduceSum, { out: "gender_counts" });
+db.gender_counts.find().pretty()
+
+// 2. Count number of users in each hobby
+// first split hobbies string into array using map function
+var mapHobby = function() {
+  if (this.hobbies) {
+    var hobbies = this.hobbies.split(',');
+    for (var i=0; i<hobbies.length; i++) {
+      emit(hobbies[i].trim(), 1);
+    }
+  }
+};
+db.users.mapReduce(mapHobby, reduceSum, { out: "hobby_counts" });
+db.hobby_counts.find().sort({ value: -1 }).pretty()
+

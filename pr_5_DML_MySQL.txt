@@ -1,0 +1,44 @@
+roblem Statement 5 (DML USING MYSQL)
+Create following tables using a given schema and insert appropriate data into the same:
+Customer (CustID, Name, Cust_Address, Phone_no, Age)
+Branch (Branch ID, Branch_Name, Address)
+Account (Account_no, Branch ID, CustID, date_open, Account_type, Balance)
+1. Add the column “Email_Address” in Customer table.
+2. Change the name of column “Email_Address” to “Email_ID” in Customer table.
+3. Display the customer details with highest balance in the account.
+4. Display the customer details with lowest balance for account type= “Saving Account”.
+5. Display the customer details that live in Pune and have age greater than 35.
+6. Display the Cust_ID, Name and Age of the customer in ascending order of their age.
+7. Display the Name and Branch ID of the customer group by the Account_type.
+-----------------------------------------------------------
+
+
+USE bank_set2;
+
+-- Q1 Add column Email_Address
+ALTER TABLE Customer ADD COLUMN Email_Address VARCHAR(100);
+
+-- Q2 Change name Email_Address -> Email_ID
+ALTER TABLE Customer CHANGE Email_Address Email_ID VARCHAR(100);
+
+-- Q3 Customer with highest account balance
+SELECT c.*, a.Balance FROM Customer c JOIN Account a ON c.CustID=a.CustID
+WHERE a.Balance = (SELECT MAX(Balance) FROM Account);
+
+-- Q4 Customer with lowest balance for account_type = 'Saving Account'
+SELECT c.*, a.Balance FROM Customer c JOIN Account a ON c.CustID=a.CustID
+WHERE a.Account_type='Saving' AND a.Balance = (
+  SELECT MIN(Balance) FROM Account WHERE Account_type='Saving'
+);
+
+-- Q5 Customers who live in Pune and age > 35
+SELECT * FROM Customer WHERE Cust_Address LIKE '%Pune%' AND Age > 35;
+
+-- Q6 CustID, Name, Age ascending by Age
+SELECT CustID, Name, Age FROM Customer ORDER BY Age ASC;
+
+-- Q7 Name and BranchID of customers grouped by Account_type (example aggregate)
+SELECT a.Account_type, c.Name, a.BranchID
+FROM Account a JOIN Customer c ON a.CustID=c.CustID
+GROUP BY a.Account_type, c.Name, a.BranchID;
+
